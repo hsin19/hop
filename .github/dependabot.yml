@@ -40,6 +40,12 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+      # 安全性更新一個目錄合成一支 PR，不要一個套件一支；-manual 的套件有自己的安全性 group，要排在它前面
+      # （套件只進第一個符合的 group）。
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
 
   - package-ecosystem: 'github-actions'
     directory: '/'
@@ -63,3 +69,7 @@ updates:
         applies-to: security-updates
         patterns:
           - 'cloudflare/wrangler-action'
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
