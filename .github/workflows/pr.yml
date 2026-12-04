@@ -39,15 +39,11 @@ jobs:
           comment-summary-in-pr: on-failure
 
   # Merges a green Dependabot PR through the shared workflow in hsin19/actions;
-  # `needs` is what "green" means here. It runs on a red PR too, so that PR hands
-  # the merge queue on. AUTOMERGE_TOKEN is a Dependabot secret, not GITHUB_TOKEN,
-  # so the merge's push to main still triggers deploy.yml.
+  # `needs` is what "green" means here. AUTOMERGE_TOKEN is a Dependabot secret,
+  # not GITHUB_TOKEN, so the merge's push to main still triggers deploy.yml.
   # -manual groups are left for a human; see .github/workflows/README.md.
   auto-merge:
     needs: [check, dependency-review]
-    if: ${{ !cancelled() }}
-    uses: hsin19/actions/.github/workflows/dependabot-automerge.yml@v2
-    with:
-      needs: ${{ toJSON(needs) }}
+    uses: hsin19/actions/.github/workflows/dependabot-automerge.yml@v1
     secrets:
       token: ${{ secrets.AUTOMERGE_TOKEN }}

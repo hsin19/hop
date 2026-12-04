@@ -58,3 +58,8 @@ updates:
       deploy-actions-manual:
         patterns:
           - 'cloudflare/wrangler-action'
+      # 上面那組只收版本更新；同一支 action 的安全性更新要另一組接住，不然會沒有 group、照常 auto-merge。
+      deploy-actions-security-manual:
+        applies-to: security-updates
+        patterns:
+          - 'cloudflare/wrangler-action'
