@@ -22,11 +22,11 @@
     "check": "pnpm run format && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
-    "hono": "^4.13.23",
+    "hono": "^5.0.2",
     "nanoid": "^6.0.2"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "@vitest/coverage-istanbul": "~5.1.2",
@@ -38,7 +38,7 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "~5.1.2",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.1"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged"
