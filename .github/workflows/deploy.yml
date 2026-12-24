@@ -26,9 +26,9 @@ jobs:
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  # No separate build job: `pnpm run build` is `wrangler deploy --dry-run`, which
-  # check.yml already ran against this exact tree, and wrangler-action builds again
-  # from source anyway. There is nothing to hand between the two.
+  # No separate build job: `pnpm run build` is `cf deploy --dry-run`, which check.yml
+  # already ran against this exact tree, and `cf deploy` builds again from source
+  # anyway. There is nothing to hand between the two.
   deploy:
     name: Deploy
     needs: check
@@ -52,48 +52,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # wrangler-action pushes every secret it is given, so an empty value would
-      # silently replace the live ADMIN_SECRET with "" and make every bearer token
-      # match. Refuse the deploy instead.
-      - name: Verify required secrets
-        env:
-          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
-        run: |
-          if [ -z "$ADMIN_SECRET" ]; then
-            echo "::error::secrets.ADMIN_SECRET is empty — refusing to overwrite the Worker secret"
-            exit 1
-          fi
-
+      # --force: git is the source of truth. Without it, cf aborts in CI when the Worker
+      # was last changed in the dashboard or through the API.
       - name: Deploy to Cloudflare Workers
-        id: deploy
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          packageManager: pnpm
-          command: deploy
-          secrets: |
-            ADMIN_SECRET
         env:
-          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec cf deploy --force
 
-      # wrangler-action reports a custom-domain deploy as `hop.hsin19.com (custom
-      # domain)` -- a label, not a URL -- so the host has to be taken off the front
-      # and given a scheme. Feeding the raw output to curl rejects it outright, and
-      # every retry then fails identically, which reads like a propagation delay
-      # instead of the malformed URL it actually is. A workers.dev deploy returns a
-      # real URL, hence the scheme check rather than an unconditional prefix.
       - name: Smoke check deployed Worker
-        run: |
-          raw="${{ steps.deploy.outputs.deployment-url }}"
-          host="${raw%% *}"
-          if [ -z "$host" ]; then
-            echo "::warning::No deployment URL returned — skipping health smoke check"
-            exit 0
-          fi
-          case "$host" in
-            http://*|https://*) url="$host" ;;
-            *) url="https://$host" ;;
-          esac
-          echo "Probing $url/health"
-          curl -fsS --retry 5 --retry-all-errors --retry-delay 3 "$url/health" | grep -q '"status":"ok"'
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 3 https://hop.hsin19.com/health | grep -q '"status":"ok"'

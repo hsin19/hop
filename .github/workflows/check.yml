@@ -57,7 +57,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run test:ci
 
-      # `wrangler deploy --dry-run`: bundles and validates wrangler.jsonc without
+      # `cf deploy --dry-run`: bundles and validates cloudflare.config.ts without
       # touching the account, so it is a check rather than a deploy step.
       - name: Build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

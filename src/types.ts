@@ -10,9 +10,9 @@
 export type EntryKind = "blob" | "link";
 
 /**
- * Declared by hand rather than taken from the generated `Env`: `wrangler types`
- * only sees vars and bindings in wrangler.jsonc, so the two secrets below would be
- * missing, and TURNSTILE_SECRET's optionality is load-bearing (see verifyTurnstile).
+ * Declared by hand rather than taken from the generated `Env`: that only has what
+ * cloudflare.config.ts declares, which leaves out TURNSTILE_SECRET, and its
+ * optionality is load-bearing (see verifyTurnstile).
  */
 export type Bindings = {
     /**
