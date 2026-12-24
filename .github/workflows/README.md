@@ -3,7 +3,7 @@
 ## Architecture
 
 ```
-check.yml   workflow_call → check: format · lint · typecheck · unit tests
+check.yml   workflow_call → check: format · lint + typecheck · unit tests
                                    · build (dry-run) → Codecov upload
 pr.yml      pull_request  → check.yml · dependency-review
                           → auto-merge (Dependabot)
@@ -74,8 +74,7 @@ only if its repository access list includes this repo.
 
 A red Dependabot PR (typically peer-dependency skew —
 `@cloudflare/vitest-plugin` only runs the `vitest` majors its peer range
-names, and `typescript-eslint` refuses to load outside its `typescript` peer
-range) is left for a human; there is no auto-repair job.
+names) is left for a human; there is no auto-repair job.
 
 The `deploy-actions-manual` group in `dependabot.yml` (and
 `deploy-actions-security-manual`, the same action's security updates) is not
@@ -84,12 +83,17 @@ auto-merged — the shared workflow skips every group whose name ends in `-manua
 proves nothing about it and a bad bump would land straight in the production
 deploy — it gets a human look instead.
 
+`vite-plus-manual` and `vite-plus-security-manual` are held back for another reason:
+Vite+ has to move together with the `vite` and `vitest` versions in the
+`pnpm-workspace.yaml` catalog. Run the upgrade command in the root README instead of
+merging those PRs.
+
 ## Coverage → Codecov
 
 The `test:ci` step writes two reports — `coverage/lcov.info` and
 `test-report.junit.xml` (test results) — and both are uploaded through
 `codecov/codecov-action@v7`. Thresholds and the PR comment policy live in
-`codecov.yml`; the measured scope — `src/**/*.ts` — is set in `vitest.config.ts`.
+`codecov.yml`; the measured scope — `src/**/*.ts` — is set in `vite.config.ts`.
 
 Both uploads live in `check.yml`, so every caller gets them: a PR uploads its own
 reports through `pr.yml`, and the `main` baseline those are diffed against is the

@@ -72,10 +72,10 @@ curl -X POST https://hop.hsin19.com/api/v1/links \
 ```bash
 pnpm install
 pnpm dev          # wrangler dev
-pnpm run check    # format, lint, typecheck, test, build — run this before pushing
+pnpm run check    # format, lint + typecheck, test, build — run this before pushing
 ```
 
-`check` rewrites files (`dprint fmt`), so expect a clean run to have edited your tree.
+`check` rewrites files (`vp fmt`), so expect a clean run to have edited your tree.
 
 ## Setup
 
@@ -92,17 +92,17 @@ One-time, per environment:
 3. Bind the custom domain: Workers → Settings → Domains & Routes → `hop.hsin19.com`.
 4. Add a WAF rate-limiting rule — this, not Turnstile, is the first line of defence
    for the anonymous write path:
-   - Expression: `starts_with(http.request.uri.path, "/api/v1/blobs") and http.request.method in {"POST" "PUT" "DELETE"}`
-     — the owner endpoints are in it too, so guessing an `editToken` is bounded by
-     the same budget as spamming uploads.
-   - Limit: 10 requests per minute per IP
+    - Expression: `starts_with(http.request.uri.path, "/api/v1/blobs") and http.request.method in {"POST" "PUT" "DELETE"}`
+      — the owner endpoints are in it too, so guessing an `editToken` is bounded by
+      the same budget as spamming uploads.
+    - Limit: 10 requests per minute per IP
 5. Repo settings → Secrets and variables:
-   - **Actions**: `secrets.CLOUDFLARE_API_TOKEN`, `secrets.ADMIN_SECRET`,
-     `secrets.CODECOV_TOKEN`, and `vars.CLOUDFLARE_ACCOUNT_ID` (an account id is
-     not a secret, matching the other repos here).
-   - **Dependabot**: `AUTOMERGE_TOKEN`. It must live in the Dependabot store, not
-     Actions — a Dependabot-triggered run sees only that one. See
-     [`.github/workflows/README.md`](.github/workflows/README.md).
+    - **Actions**: `secrets.CLOUDFLARE_API_TOKEN`, `secrets.ADMIN_SECRET`,
+      `secrets.CODECOV_TOKEN`, and `vars.CLOUDFLARE_ACCOUNT_ID` (an account id is
+      not a secret, matching the other repos here).
+    - **Dependabot**: `AUTOMERGE_TOKEN`. It must live in the Dependabot store, not
+      Actions — a Dependabot-triggered run sees only that one. See
+      [`.github/workflows/README.md`](.github/workflows/README.md).
 
 `TURNSTILE_SECRET` is deliberately unset. `verifyTurnstile` waves requests through
 when it is absent, so turning the challenge on is `wrangler secret put
@@ -113,6 +113,10 @@ share button.
 
 ## Conventions
 
-Follows the same setup as the other TypeScript repos here: pnpm, dprint (4-space TS,
-double quotes, semicolons), ESLint flat config, and a `check` script that CI mirrors
-as one step per check.
+pnpm, plus [Vite+](https://viteplus.dev) for formatting (Oxfmt), linting and type checking (Oxlint),
+tests (Vitest) and the pre-commit hook, all configured in `vite.config.ts`. The
+`check` script is mirrored by CI as one step per check.
+
+Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`, not by
+bumping `vite-plus` alone: each release is tied to exact `vite` and `vitest` versions,
+which the catalog in `pnpm-workspace.yaml` has to match.
