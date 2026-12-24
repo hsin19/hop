@@ -1,54 +1,68 @@
 import { env } from "cloudflare:workers";
-import {
-    describe,
-    expect,
-    it,
-} from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import app from "../src/index";
 
 const ADMIN = "Bearer test-admin-secret";
 
 function postBlob(payload: string, init: RequestInit = {}) {
-    return app.request("/api/v1/blobs", {
-        method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body: payload,
-        ...init,
-    }, env);
+    return app.request(
+        "/api/v1/blobs",
+        {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: payload,
+            ...init,
+        },
+        env,
+    );
 }
 
 function putBlob(id: string, payload: string, auth: string | null, query = "") {
-    return app.request(`/api/v1/blobs/${id}${query}`, {
-        method: "PUT",
-        headers: {
-            "Content-Type": "text/plain",
-            ...(auth ? { Authorization: auth } : {}),
+    return app.request(
+        `/api/v1/blobs/${id}${query}`,
+        {
+            method: "PUT",
+            headers: {
+                "Content-Type": "text/plain",
+                ...(auth ? { Authorization: auth } : {}),
+            },
+            body: payload,
         },
-        body: payload,
-    }, env);
+        env,
+    );
 }
 
 function deleteBlob(id: string, auth: string | null) {
-    return app.request(`/api/v1/blobs/${id}`, {
-        method: "DELETE",
-        headers: auth ? { Authorization: auth } : {},
-    }, env);
+    return app.request(
+        `/api/v1/blobs/${id}`,
+        {
+            method: "DELETE",
+            headers: auth ? { Authorization: auth } : {},
+        },
+        env,
+    );
 }
 
 async function createBlob(payload: string) {
-    const body = await (await postBlob(payload)).json<{ id: string; editToken: string; expiresAt: number; }>();
+    const body = await (
+        await postBlob(payload)
+    ).json<{ id: string; editToken: string; expiresAt: number }>();
     return { ...body, auth: `Bearer ${body.editToken}` };
 }
 
 function postLink(body: unknown, auth: string | null = ADMIN) {
-    return app.request("/api/v1/links", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            ...(auth ? { Authorization: auth } : {}),
+    return app.request(
+        "/api/v1/links",
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                ...(auth ? { Authorization: auth } : {}),
+            },
+            body: JSON.stringify(body),
         },
-        body: JSON.stringify(body),
-    }, env);
+        env,
+    );
 }
 
 describe("health", () => {
@@ -64,34 +78,42 @@ describe("POST /api/v1/blobs", () => {
         const res = await postBlob("ciphertext-abc");
         expect(res.status).toBe(201);
 
-        const body = await res.json<{ id: string; editToken: string; ttl: number; }>();
+        const body = await res.json<{ id: string; editToken: string; ttl: number }>();
         expect(body.id).toMatch(/^[A-Za-z0-9]{8}$/);
         expect(body.editToken).toMatch(/^[A-Za-z0-9]{32}$/);
         expect(body.ttl).toBe(90 * 86400);
     });
 
     it("round-trips the payload through GET", async () => {
-        const { id } = await (await postBlob("ciphertext-round-trip")).json<{ id: string; }>();
+        const { id } = await (await postBlob("ciphertext-round-trip")).json<{ id: string }>();
 
         const res = await app.request(`/api/v1/blobs/${id}`, {}, env);
         expect(res.status).toBe(200);
-        await expect(res.json()).resolves.toMatchObject({ payload: "ciphertext-round-trip", kind: "blob" });
+        await expect(res.json()).resolves.toMatchObject({
+            payload: "ciphertext-round-trip",
+            kind: "blob",
+        });
     });
 
     it("never leaks ownerToken through a read — it is the bearer secret for updates", async () => {
-        const { id } = await (await postBlob("secret-bearing")).json<{ id: string; }>();
+        const { id } = await (await postBlob("secret-bearing")).json<{ id: string }>();
 
-        const viaApi = await (await app.request(`/api/v1/blobs/${id}`, {}, env)).json<Record<string, unknown>>();
-        const viaCode = await (await app.request(`/${id}`, {}, env)).json<Record<string, unknown>>();
+        const viaApi = await (
+            await app.request(`/api/v1/blobs/${id}`, {}, env)
+        ).json<Record<string, unknown>>();
+        const viaCode = await (
+            await app.request(`/${id}`, {}, env)
+        ).json<Record<string, unknown>>();
 
         expect(viaApi).not.toHaveProperty("ownerToken");
         expect(viaCode).not.toHaveProperty("ownerToken");
     });
 
     it("keeps createdAt and expiresAt in the same unit", async () => {
-        const { id } = await (await postBlob("unit-check")).json<{ id: string; }>();
-        const record = await (await app.request(`/api/v1/blobs/${id}`, {}, env))
-            .json<{ createdAt: number; expiresAt: number; }>();
+        const { id } = await (await postBlob("unit-check")).json<{ id: string }>();
+        const record = await (
+            await app.request(`/api/v1/blobs/${id}`, {}, env)
+        ).json<{ createdAt: number; expiresAt: number }>();
 
         // Both are epoch milliseconds, so the gap is the TTL in ms. A seconds/ms mix
         // would put expiresAt in 1970 and this difference wildly off.
@@ -107,11 +129,15 @@ describe("POST /api/v1/blobs", () => {
     });
 
     it("clamps a caller-supplied ttl into the allowed range", async () => {
-        const res = await app.request("/api/v1/blobs?ttl=1", {
-            method: "POST",
-            headers: { "Content-Type": "text/plain" },
-            body: "short-ttl",
-        }, env);
+        const res = await app.request(
+            "/api/v1/blobs?ttl=1",
+            {
+                method: "POST",
+                headers: { "Content-Type": "text/plain" },
+                body: "short-ttl",
+            },
+            env,
+        );
 
         await expect(res.json()).resolves.toMatchObject({ ttl: 60 });
     });
@@ -122,7 +148,9 @@ describe("open redirect", () => {
     // whose plaintext looks like a URL could redirect, hop would be a free phishing
     // hop on hsin19.com and could get the whole domain flagged.
     it("does NOT redirect for a blob whose payload is a URL", async () => {
-        const { id } = await (await postBlob("https://phishing.example/login")).json<{ id: string; }>();
+        const { id } = await (
+            await postBlob("https://phishing.example/login")
+        ).json<{ id: string }>();
 
         const res = await app.request(`/${id}`, {}, env);
         expect(res.status).toBe(200);
@@ -147,7 +175,9 @@ describe("POST /api/v1/links", () => {
     });
 
     it("redirects for a link created through the admin endpoint", async () => {
-        const { id } = await (await postLink({ url: "https://example.com/target" })).json<{ id: string; }>();
+        const { id } = await (
+            await postLink({ url: "https://example.com/target" })
+        ).json<{ id: string }>();
 
         const res = await app.request(`/${id}`, {}, env);
         expect(res.status).toBe(302);
@@ -157,18 +187,22 @@ describe("POST /api/v1/links", () => {
 
 describe("DELETE /api/v1/entries/:id", () => {
     it("requires admin auth", async () => {
-        const { id } = await (await postBlob("delete-me")).json<{ id: string; }>();
+        const { id } = await (await postBlob("delete-me")).json<{ id: string }>();
         const res = await app.request(`/api/v1/entries/${id}`, { method: "DELETE" }, env);
         expect(res.status).toBe(401);
     });
 
     it("makes the entry unreadable afterwards", async () => {
-        const { id } = await (await postBlob("delete-me")).json<{ id: string; }>();
+        const { id } = await (await postBlob("delete-me")).json<{ id: string }>();
 
-        const del = await app.request(`/api/v1/entries/${id}`, {
-            method: "DELETE",
-            headers: { Authorization: ADMIN },
-        }, env);
+        const del = await app.request(
+            `/api/v1/entries/${id}`,
+            {
+                method: "DELETE",
+                headers: { Authorization: ADMIN },
+            },
+            env,
+        );
         expect(del.status).toBe(204);
 
         expect((await app.request(`/api/v1/blobs/${id}`, {}, env)).status).toBe(404);
@@ -190,32 +224,50 @@ describe("misses", () => {
 describe("PUT /api/v1/blobs/:id", () => {
     it("replaces the payload under the same id and stamps updatedAt, leaving createdAt alone", async () => {
         const { id, auth } = await createBlob("v1");
-        const before = await (await app.request(`/api/v1/blobs/${id}`, {}, env)).json<{ createdAt: number; }>();
+        const before = await (
+            await app.request(`/api/v1/blobs/${id}`, {}, env)
+        ).json<{ createdAt: number }>();
 
         const res = await putBlob(id, "v2", auth);
         expect(res.status).toBe(200);
-        const body = await res.json<{ id: string; createdAt: number; updatedAt: number; ttl: number; }>();
+        const body = await res.json<{
+            id: string;
+            createdAt: number;
+            updatedAt: number;
+            ttl: number;
+        }>();
         expect(body.id).toBe(id);
         expect(body.createdAt).toBe(before.createdAt);
         expect(body.updatedAt).toBeGreaterThanOrEqual(before.createdAt);
         expect(body.ttl).toBe(90 * 86400);
 
-        const after = await (await app.request(`/api/v1/blobs/${id}`, {}, env)).json<Record<string, unknown>>();
-        expect(after).toMatchObject({ payload: "v2", kind: "blob", createdAt: before.createdAt, updatedAt: body.updatedAt });
+        const after = await (
+            await app.request(`/api/v1/blobs/${id}`, {}, env)
+        ).json<Record<string, unknown>>();
+        expect(after).toMatchObject({
+            payload: "v2",
+            kind: "blob",
+            createdAt: before.createdAt,
+            updatedAt: body.updatedAt,
+        });
     });
 
     it("never leaks ownerToken through the update response or the read after it", async () => {
         const { id, auth } = await createBlob("v1");
         const res = await putBlob(id, "v2", auth);
         expect(await res.json()).not.toHaveProperty("ownerToken");
-        expect(await (await app.request(`/api/v1/blobs/${id}`, {}, env)).json()).not.toHaveProperty("ownerToken");
+        expect(await (await app.request(`/api/v1/blobs/${id}`, {}, env)).json()).not.toHaveProperty(
+            "ownerToken",
+        );
     });
 
     it("keeps the same editToken valid across updates", async () => {
         const { id, auth } = await createBlob("v1");
         expect((await putBlob(id, "v2", auth)).status).toBe(200);
         expect((await putBlob(id, "v3", auth)).status).toBe(200);
-        await expect((await app.request(`/api/v1/blobs/${id}`, {}, env)).json()).resolves.toMatchObject({ payload: "v3" });
+        await expect(
+            (await app.request(`/api/v1/blobs/${id}`, {}, env)).json(),
+        ).resolves.toMatchObject({ payload: "v3" });
     });
 
     it("rejects a wrong or missing editToken without touching the payload", async () => {
@@ -224,7 +276,9 @@ describe("PUT /api/v1/blobs/:id", () => {
         expect((await putBlob(id, "v2", null)).status).toBe(401);
         // The admin secret is not an owner token either.
         expect((await putBlob(id, "v2", ADMIN)).status).toBe(401);
-        await expect((await app.request(`/api/v1/blobs/${id}`, {}, env)).json()).resolves.toMatchObject({ payload: "v1" });
+        await expect(
+            (await app.request(`/api/v1/blobs/${id}`, {}, env)).json(),
+        ).resolves.toMatchObject({ payload: "v1" });
         expect((await putBlob(id, "v2", auth)).status).toBe(200);
     });
 
@@ -235,10 +289,14 @@ describe("PUT /api/v1/blobs/:id", () => {
     // A link is admin-only redirect capability; the anonymous owner path must not be
     // able to reach one, or even confirm that one lives at that id.
     it("404s a link, and the link still redirects afterwards", async () => {
-        const { id } = await (await postLink({ url: "https://example.com/keep" })).json<{ id: string; }>();
+        const { id } = await (
+            await postLink({ url: "https://example.com/keep" })
+        ).json<{ id: string }>();
 
         expect((await putBlob(id, "https://phishing.example/", ADMIN)).status).toBe(404);
-        expect((await putBlob(id, "https://phishing.example/", "Bearer whatever")).status).toBe(404);
+        expect((await putBlob(id, "https://phishing.example/", "Bearer whatever")).status).toBe(
+            404,
+        );
 
         const res = await app.request(`/${id}`, {}, env);
         expect(res.status).toBe(302);
@@ -249,15 +307,19 @@ describe("PUT /api/v1/blobs/:id", () => {
         const { id, auth } = await createBlob("v1");
         expect((await putBlob(id, "", auth)).status).toBe(400);
         expect((await putBlob(id, "x".repeat(64_001), auth)).status).toBe(413);
-        await expect((await app.request(`/api/v1/blobs/${id}`, {}, env)).json()).resolves.toMatchObject({ payload: "v1" });
+        await expect(
+            (await app.request(`/api/v1/blobs/${id}`, {}, env)).json(),
+        ).resolves.toMatchObject({ payload: "v1" });
     });
 
     it("restarts the TTL from now and clamps a caller-supplied ttl", async () => {
         const { id, auth } = await createBlob("v1");
-        const short = await (await putBlob(id, "v2", auth, "?ttl=1")).json<{ ttl: number; }>();
+        const short = await (await putBlob(id, "v2", auth, "?ttl=1")).json<{ ttl: number }>();
         expect(short.ttl).toBe(60);
 
-        const long = await (await putBlob(id, "v3", auth, `?ttl=${365 * 86400}`)).json<{ updatedAt: number; expiresAt: number; }>();
+        const long = await (
+            await putBlob(id, "v3", auth, `?ttl=${365 * 86400}`)
+        ).json<{ updatedAt: number; expiresAt: number }>();
         expect(long.expiresAt - long.updatedAt).toBe(365 * 86400 * 1000);
     });
 });
@@ -278,7 +340,9 @@ describe("DELETE /api/v1/blobs/:id", () => {
     });
 
     it("404s a link, and the link still redirects afterwards", async () => {
-        const { id } = await (await postLink({ url: "https://example.com/keep" })).json<{ id: string; }>();
+        const { id } = await (
+            await postLink({ url: "https://example.com/keep" })
+        ).json<{ id: string }>();
         expect((await deleteBlob(id, ADMIN)).status).toBe(404);
         expect((await app.request(`/${id}`, {}, env)).status).toBe(302);
     });
@@ -286,14 +350,18 @@ describe("DELETE /api/v1/blobs/:id", () => {
 
 describe("CORS", () => {
     it("preflights PUT and DELETE with an Authorization header for an allowed origin", async () => {
-        const res = await app.request("/api/v1/blobs/abc12345", {
-            method: "OPTIONS",
-            headers: {
-                "Origin": "http://localhost:8045",
-                "Access-Control-Request-Method": "PUT",
-                "Access-Control-Request-Headers": "authorization,content-type",
+        const res = await app.request(
+            "/api/v1/blobs/abc12345",
+            {
+                method: "OPTIONS",
+                headers: {
+                    Origin: "http://localhost:8045",
+                    "Access-Control-Request-Method": "PUT",
+                    "Access-Control-Request-Headers": "authorization,content-type",
+                },
             },
-        }, env);
+            env,
+        );
 
         expect(res.status).toBe(204);
         expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:8045");

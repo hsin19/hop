@@ -12,21 +12,17 @@
     // token; deploy does not check they exist, so a missing one just means no
     // export. persist keeps Cloudflare's own copy for the dashboard and `wrangler tail`.
     "logs": { "enabled": true, "destinations": ["grafana-logs"], "persist": true },
-    "traces": { "enabled": true, "destinations": ["grafana-traces"], "persist": true }
+    "traces": { "enabled": true, "destinations": ["grafana-traces"], "persist": true },
   },
   "upload_source_maps": true,
-  "routes": [
-    { "pattern": "hop.hsin19.com", "custom_domain": true }
-  ],
-  "kv_namespaces": [
-    { "binding": "HOP_KV", "id": "4f6834e55ce84a79ab03c563e4d77f1b" }
-  ],
+  "routes": [{ "pattern": "hop.hsin19.com", "custom_domain": true }],
+  "kv_namespaces": [{ "binding": "HOP_KV", "id": "4f6834e55ce84a79ab03c563e4d77f1b" }],
   "vars": {
     // Browsers may only POST ciphertext from these origins. Not a security
     // boundary (curl ignores CORS) — the real limits are the WAF rate-limit rule
     // and MAX_PAYLOAD_CHARS. show-me-way's dev server is 8045, its preview 8046.
-    "ALLOWED_ORIGINS": "https://trip.hsin19.com,http://localhost:8045,http://localhost:8046"
-  }
+    "ALLOWED_ORIGINS": "https://trip.hsin19.com,http://localhost:8045,http://localhost:8046",
+  },
   // Secrets (wrangler secret put), never in this file:
   //   ADMIN_SECRET     - bearer token for /api/v1/links and DELETE
   //   TURNSTILE_SECRET - optional; when absent the Turnstile check is skipped

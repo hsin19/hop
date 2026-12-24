@@ -1,0 +1,3 @@
+# Type-aware lint needs this generated, git-ignored file; a fresh clone has none.
+[ -f worker-configuration.d.ts ] || wrangler types > /dev/null
+vp staged

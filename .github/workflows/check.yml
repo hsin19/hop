@@ -36,14 +36,6 @@ jobs:
           node-version-file: '.node-version'
           cache: 'pnpm'
 
-      # dprint compiles its wasm plugins on first use; without this every run pays
-      # for all seven of them before the first file is formatted.
-      - name: Cache dprint plugins
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/dprint
-          key: dprint-${{ runner.os }}-${{ hashFiles('.dprint.jsonc') }}
-
       - name: Install dependencies
         id: install
         run: pnpm install --frozen-lockfile
@@ -57,13 +49,9 @@ jobs:
       - name: Format
         run: pnpm run format:check
 
-      - name: Lint
+      - name: Lint and typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run lint
-
-      - name: Typecheck
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm run typecheck
 
       - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

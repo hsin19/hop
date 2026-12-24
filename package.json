@@ -1,25 +1,30 @@
 {
   "name": "hop",
   "version": "1.0.0",
-  "description": "Short links and end-to-end encrypted blob relay on Cloudflare Workers.",
   "private": true,
-  "type": "module",
-  "packageManager": "pnpm@12.23.0",
-  "engines": {
-    "node": ">=26.0.0"
+  "description": "Short links and end-to-end encrypted blob relay on Cloudflare Workers.",
+  "homepage": "https://github.com/hsin19/hop#readme",
+  "bugs": {
+    "url": "https://github.com/hsin19/hop/issues"
   },
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hsin19/hop.git"
+  },
+  "type": "module",
   "scripts": {
     "dev": "wrangler dev",
     "build": "wrangler deploy --dry-run",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types",
-    "lint": "wrangler types > /dev/null && eslint .",
-    "typecheck": "wrangler types > /dev/null && tsc --noEmit",
-    "format": "dprint fmt",
-    "format:check": "dprint check",
-    "test": "vitest run",
-    "test:ci": "vitest run --coverage --reporter=default --reporter=github-actions --reporter=junit --outputFile.junit=test-report.junit.xml",
-    "check": "pnpm run format && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
+    "lint": "wrangler types > /dev/null && vp lint",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
+    "test": "vp test run",
+    "test:ci": "vp test run --coverage --reporter=default --reporter=github-actions --reporter=junit --outputFile.junit=test-report.junit.xml",
+    "check": "pnpm run format && pnpm run lint && pnpm run test && pnpm run build",
+    "prepare": "vp config --no-agent"
   },
   "dependencies": {
     "hono": "^5.0.2",
@@ -27,33 +32,14 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.11.3",
-    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
-    "@vitest/coverage-istanbul": "~5.1.2",
-    "dprint": "^0.67.1",
-    "eslint": "^10.17.0",
-    "globals": "^17.15.0",
-    "lint-staged": "^17.7.0",
-    "simple-git-hooks": "^2.14.0",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0",
-    "vitest": "~5.1.2",
+    "@vitest/coverage-istanbul": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:",
     "wrangler": "^4.173.1"
   },
-  "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged"
+  "engines": {
+    "node": ">=26.0.0"
   },
-  "lint-staged": {
-    "*": "dprint fmt --allow-no-files",
-    "*.{js,ts}": "eslint --fix"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/hsin19/hop.git"
-  },
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/hsin19/hop/issues"
-  },
-  "homepage": "https://github.com/hsin19/hop#readme"
+  "packageManager": "pnpm@12.23.0"
 }

@@ -10,11 +10,6 @@ updates:
       # @types/node 的 major 跟著 .node-version（目前 Node 26 LTS），升 Node 時一起手動升
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # typescript-eslint 目前 peer 是 `>=4.8.4 <6.1.0`，載入 TS 7 會直接拋錯讓
-      # lint 整個掛掉——升 major 的 PR 只會是一顆永遠紅的 PR，每週重開一次。
-      # 解除條件：typescript-eslint 支援 TS 7（typescript-eslint#10940）。
-      - dependency-name: 'typescript'
-        update-types: ['version-update:semver-major']
     groups:
       hono:
         patterns:
@@ -23,23 +18,30 @@ updates:
         patterns:
           - 'wrangler'
           - '@cloudflare/*'
-      vitest:
+      # 每版 vite-plus 都綁定特定的 vite（vite-plus-core）和 vitest 版本，pnpm-workspace.yaml 的
+      # catalog 要跟著一起換，只升其中一個會錯開。用 `vp migrate` 升級才會全部對齊，所以不 auto-merge。
+      vite-plus-manual:
         patterns:
+          - 'vite-plus'
+          - 'vite'
+          - '@voidzero-dev/*'
           - 'vitest'
           - '@vitest/*'
-      eslint:
-        patterns:
-          - 'eslint'
-          - 'eslint-*'
-          - '@eslint/*'
-          - 'typescript-eslint'
-          - '@typescript-eslint/*'
       non-major:
         patterns:
           - '*'
         update-types:
           - 'minor'
           - 'patch'
+      # 上面那組只收版本更新，同一批套件的安全性更新要另一組接住，不然會進 security、照常 auto-merge。
+      vite-plus-security-manual:
+        applies-to: security-updates
+        patterns:
+          - 'vite-plus'
+          - 'vite'
+          - '@voidzero-dev/*'
+          - 'vitest'
+          - '@vitest/*'
       # 安全性更新一個目錄合成一支 PR，不要一個套件一支；-manual 的套件有自己的安全性 group，要排在它前面
       # （套件只進第一個符合的 group）。
       security:

@@ -39,7 +39,7 @@ export async function claimKey(
     ttlSeconds: number,
 ): Promise<boolean> {
     if (store.putIfAbsent) return store.putIfAbsent(key, value, ttlSeconds);
-    if (await store.get(key) !== null) return false;
+    if ((await store.get(key)) !== null) return false;
     await store.put(key, value, ttlSeconds);
     return true;
 }
@@ -50,11 +50,11 @@ export async function claimKey(
  */
 export function cloudflareKv(kv: KVNamespace): EntryStore {
     return {
-        get: key => kv.get(key),
+        get: (key) => kv.get(key),
         put: async (key, value, ttlSeconds) => {
             await kv.put(key, value, { expirationTtl: ttlSeconds });
         },
-        delete: key => kv.delete(key),
+        delete: (key) => kv.delete(key),
         // No putIfAbsent on purpose: KV has no atomic compare-and-set, and faking one
         // here would promise a guarantee the backend cannot keep.
     };

@@ -1,8 +1,4 @@
-import {
-    describe,
-    expect,
-    it,
-} from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { EntryStore } from "../src/lib/store";
 import { claimKey } from "../src/lib/store";
 
@@ -12,19 +8,19 @@ import { claimKey } from "../src/lib/store";
  * implement against any backend, which is the property that keeps a migration
  * cheap. TTLs are recorded rather than enforced — expiry is the backend's job.
  */
-function memoryStore(atomic: boolean): EntryStore & { ttls: Map<string, number>; } {
+function memoryStore(atomic: boolean): EntryStore & { ttls: Map<string, number> } {
     const data = new Map<string, string>();
     const ttls = new Map<string, number>();
 
-    const store: EntryStore & { ttls: Map<string, number>; } = {
+    const store: EntryStore & { ttls: Map<string, number> } = {
         ttls,
-        get: key => Promise.resolve(data.get(key) ?? null),
+        get: (key) => Promise.resolve(data.get(key) ?? null),
         put: (key, value, ttlSeconds) => {
             data.set(key, value);
             ttls.set(key, ttlSeconds);
             return Promise.resolve();
         },
-        delete: key => {
+        delete: (key) => {
             data.delete(key);
             ttls.delete(key);
             return Promise.resolve();
