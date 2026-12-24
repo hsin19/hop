@@ -1,4 +1,4 @@
-# Scope is set in `vitest.config.ts` (`coverage.include: src/**/*.ts`), and for this
+# Scope is set in `vite.config.ts` (`coverage.include: src/**/*.ts`), and for this
 # service that glob is already the whole story: every file under `src/` is real
 # TypeScript that runs, so there is no counterpart to a component layer that would
 # need excluding. Hence no `ignore:` list here -- an empty one would just be dead
