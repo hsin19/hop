@@ -1,25 +1,12 @@
 import { Hono } from "hono";
-import type {
-    Context,
-    MiddlewareHandler,
-} from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
 import { clientIp } from "./lib/client-ip";
-import {
-    generateId,
-    generateOwnerToken,
-} from "./lib/id";
+import { generateId, generateOwnerToken } from "./lib/id";
 import type { EntryStore } from "./lib/store";
-import {
-    claimKey,
-    cloudflareKv,
-} from "./lib/store";
+import { claimKey, cloudflareKv } from "./lib/store";
 import { verifyTurnstile } from "./lib/turnstile";
-import type {
-    Bindings,
-    EntryKind,
-    EntryRecord,
-} from "./types";
+import type { Bindings, EntryKind, EntryRecord } from "./types";
 
 const MIN_TTL = 60;
 const MAX_TTL = 365 * 86400;
@@ -39,7 +26,7 @@ const MAX_ID_CHARS = 64;
 /** Handlers read storage off the context, so none of them names a Cloudflare type. */
 type AppEnv = {
     Bindings: Bindings;
-    Variables: { store: EntryStore; };
+    Variables: { store: EntryStore };
 };
 
 const entryKey = (id: string) => `entry:${id}`;
@@ -54,9 +41,11 @@ app.use("*", async (c, next) => {
 });
 
 app.use("*", async (c, next) => {
-    const allowed = c.env.ALLOWED_ORIGINS.split(",").map(s => s.trim()).filter(Boolean);
+    const allowed = c.env.ALLOWED_ORIGINS.split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
     return cors({
-        origin: origin => allowed.includes(origin) ? origin : null,
+        origin: (origin) => (allowed.includes(origin) ? origin : null),
         // POST stays CORS-simple (text/plain, no Authorization) so the request between
         // tapping "share" and seeing a link skips the preflight. PUT and DELETE carry
         // a bearer editToken and therefore do preflight — acceptable, because updating
@@ -67,16 +56,17 @@ app.use("*", async (c, next) => {
         // Hono infers the Input generic of a wildcard `use` handler as `any`, so the
         // context we hand back to cors()'s own middleware signature reads as unsafe.
         // The types are structurally fine; only Hono's own `any` makes it look otherwise.
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+        // oxlint-disable-next-line typescript/no-unsafe-argument
     })(c, next);
 });
 
-app.get("/health", c =>
+app.get("/health", (c) =>
     c.json({
         status: "ok",
         service: "hop",
         time: new Date().toISOString(),
-    }));
+    }),
+);
 
 /**
  * Constant-time buffer comparison over standard WebCrypto only.
@@ -116,7 +106,7 @@ function bearerToken(c: Context<AppEnv>): string {
 }
 
 const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
-    if (!await secretMatches(bearerToken(c), c.env.ADMIN_SECRET)) {
+    if (!(await secretMatches(bearerToken(c), c.env.ADMIN_SECRET))) {
         return c.json({ error: "Unauthorized" }, 401);
     }
     await next();
@@ -156,7 +146,7 @@ async function authorizeOwner(c: Context<AppEnv>): Promise<EntryRecord | Respons
     if (!record || record.kind !== "blob") {
         return c.json({ error: "Not found or expired" }, 404);
     }
-    if (!await secretMatches(bearerToken(c), record.ownerToken ?? "")) {
+    if (!(await secretMatches(bearerToken(c), record.ownerToken ?? ""))) {
         return c.json({ error: "Unauthorized" }, 401);
     }
     return record;
@@ -204,7 +194,7 @@ async function putEntry(
 // Anonymous ciphertext drop. The body is the payload itself as text/plain: JSON
 // would trigger a preflight OPTIONS, costing a mobile round trip on the one request
 // that sits between tapping "share" and seeing a link.
-app.post("/api/v1/blobs", async c => {
+app.post("/api/v1/blobs", async (c) => {
     const ok = await verifyTurnstile(
         c.env.TURNSTILE_SECRET,
         c.req.header("CF-Turnstile-Token") ?? "",
@@ -221,16 +211,19 @@ app.post("/api/v1/blobs", async c => {
     const ttl = clampTtl(Number(c.req.query("ttl")), DEFAULT_BLOB_TTL);
     const record = await putEntry(c.get("store"), "blob", payload, ttl, {});
 
-    return c.json({
-        id: record.id,
-        editToken: record.ownerToken,
-        createdAt: record.createdAt,
-        expiresAt: record.expiresAt,
-        ttl,
-    }, 201);
+    return c.json(
+        {
+            id: record.id,
+            editToken: record.ownerToken,
+            createdAt: record.createdAt,
+            expiresAt: record.expiresAt,
+            ttl,
+        },
+        201,
+    );
 });
 
-app.get("/api/v1/blobs/:id", async c => {
+app.get("/api/v1/blobs/:id", async (c) => {
     const record = await readRecord(c.get("store"), c.req.param("id"));
     if (!record || record.kind !== "blob") {
         return c.json({ error: "Not found or expired" }, 404);
@@ -242,7 +235,7 @@ app.get("/api/v1/blobs/:id", async c => {
 // version. The client re-encrypts with the key already in that QR and a fresh IV;
 // hop still only ever sees ciphertext. The TTL restarts from now rather than
 // continuing the old countdown — an update is the creator saying the link is alive.
-app.put("/api/v1/blobs/:id", async c => {
+app.put("/api/v1/blobs/:id", async (c) => {
     const owned = await authorizeOwner(c);
     if (owned instanceof Response) return owned;
 
@@ -268,15 +261,15 @@ app.put("/api/v1/blobs/:id", async c => {
     });
 });
 
-app.delete("/api/v1/blobs/:id", async c => {
+app.delete("/api/v1/blobs/:id", async (c) => {
     const owned = await authorizeOwner(c);
     if (owned instanceof Response) return owned;
     await c.get("store").delete(entryKey(owned.id));
     return c.body(null, 204);
 });
 
-app.post("/api/v1/links", requireAdmin, async c => {
-    let body: { url?: unknown; ttl?: unknown; meta?: unknown; };
+app.post("/api/v1/links", requireAdmin, async (c) => {
+    let body: { url?: unknown; ttl?: unknown; meta?: unknown };
     try {
         body = await c.req.json();
     } catch {
@@ -292,19 +285,23 @@ app.post("/api/v1/links", requireAdmin, async c => {
     }
 
     const ttl = clampTtl(body.ttl, DEFAULT_LINK_TTL);
-    const meta = body.meta && typeof body.meta === "object" ? body.meta as Record<string, unknown> : {};
+    const meta =
+        body.meta && typeof body.meta === "object" ? (body.meta as Record<string, unknown>) : {};
     const record = await putEntry(c.get("store"), "link", url, ttl, meta);
 
-    return c.json({
-        id: record.id,
-        url: `${new URL(c.req.url).origin}/${record.id}`,
-        target: url,
-        expiresAt: record.expiresAt,
-        ttl,
-    }, 201);
+    return c.json(
+        {
+            id: record.id,
+            url: `${new URL(c.req.url).origin}/${record.id}`,
+            target: url,
+            expiresAt: record.expiresAt,
+            ttl,
+        },
+        201,
+    );
 });
 
-app.delete("/api/v1/entries/:id", requireAdmin, async c => {
+app.delete("/api/v1/entries/:id", requireAdmin, async (c) => {
     const id = c.req.param("id");
     if (!id || id.length > MAX_ID_CHARS) return c.json({ error: "Invalid id" }, 400);
     await c.get("store").delete(entryKey(id));
@@ -314,7 +311,7 @@ app.delete("/api/v1/entries/:id", requireAdmin, async c => {
 // Short-code entry point. Redirecting is gated on the kind recorded at write time,
 // so an anonymous blob whose plaintext happens to look like a URL can never turn
 // this domain into an open redirect.
-app.get("/:code", async c => {
+app.get("/:code", async (c) => {
     const record = await readRecord(c.get("store"), c.req.param("code"));
     if (!record) return c.json({ error: "Not found or expired" }, 404);
 

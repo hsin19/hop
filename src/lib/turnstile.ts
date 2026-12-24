@@ -25,7 +25,7 @@ export async function verifyTurnstile(
         // Annotated rather than res.json<T>(): that generic is a Cloudflare types
         // extension. Standard Response.json() returns any, which this annotation
         // narrows just as well, so the line compiles on and off platform alike.
-        const data: { success?: boolean; } = await res.json();
+        const data: { success?: boolean } = await res.json();
         return data.success === true;
     } catch {
         // Fail closed: an unreachable siteverify means we cannot tell a human from a
