@@ -22,8 +22,8 @@ command, so the failing step names itself in the Actions UI, and the steps are
 conditioned to keep going after one fails so a single run reports every failure
 instead of stopping at the first. (They do stop depending on a successful
 `pnpm install`, which would otherwise red all of them at once and bury the real
-cause.) The `Build` step is `wrangler deploy --dry-run`: it bundles and validates
-`wrangler.jsonc` without touching the account, so it is a check, not a deploy.
+cause.) The `Build` step is `cf deploy --dry-run`: it bundles and validates
+`cloudflare.config.ts` without touching the account, so it is a check, not a deploy.
 
 Neither caller is called `ci.yml`, and that is the point: CI is not what tells them
 apart — both run the same gate — so they are named for the event that starts them.
@@ -32,18 +32,16 @@ commit, gate included. `check.yml` also takes a `workflow_dispatch`, so "run eve
 check against this ref" is available without going through either.
 
 `deploy.yml` has no separate build job. `pnpm run build` is the same dry-run
-`check.yml` already performed on this exact tree, and `wrangler-action` builds from
+`check.yml` already performed on this exact tree, and `cf deploy` builds from
 source itself, so there is no artifact to hand between the two. The cost of this
 layout is that every `main` push — a Dependabot auto-merge included — runs the full
 suite again; that double run per merged PR is the price of holding a direct push to
 `main` to the same bar as a PR.
 
-Two deploy-time guards are deliberate. `wrangler-action` pushes every secret it is
-given, so an empty `ADMIN_SECRET` would silently replace the live one with `""` and
-make **every** bearer token match — the `Verify required secrets` step refuses the
-deploy instead. Afterwards the `/health` endpoint is probed with retries, which is
-what `test/index.spec.ts`'s "reports the service name" test exists to keep
-assertable.
+The deploy never carries a secret value: `ADMIN_SECRET` lives on the Worker, and
+since `cloudflare.config.ts` declares it, a deploy fails while it is missing.
+Afterwards the `/health` endpoint is probed with retries, which is what
+`test/index.spec.ts`'s "reports the service name" test exists to keep assertable.
 
 ## Dependency review
 
@@ -76,14 +74,8 @@ A red Dependabot PR (typically peer-dependency skew —
 `@cloudflare/vitest-plugin` only runs the `vitest` majors its peer range
 names) is left for a human; there is no auto-repair job.
 
-The `deploy-actions-manual` group in `dependabot.yml` (and
-`deploy-actions-security-manual`, the same action's security updates) is not
-auto-merged — the shared workflow skips every group whose name ends in `-manual`.
-`cloudflare/wrangler-action` only ever runs on a push to `main`, so a green PR
-proves nothing about it and a bad bump would land straight in the production
-deploy — it gets a human look instead.
-
-`vite-plus-manual` and `vite-plus-security-manual` are held back for another reason:
+The `vite-plus-manual` and `vite-plus-security-manual` groups in `dependabot.yml` are
+not auto-merged — the shared workflow skips every group whose name ends in `-manual`.
 Vite+ has to move together with the `vite` and `vitest` versions in the
 `pnpm-workspace.yaml` catalog. Run the upgrade command in the root README instead of
 merging those PRs.

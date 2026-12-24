@@ -1,11 +1,14 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
 export default defineConfig({
     // Lazy, so `vp fmt` and `vp lint` read this file without starting the Workers plugin.
     plugins: lazyPlugins(() => [
+        // Not under Vitest: next to cloudflareTest the tests still pass, but coverage reads 0%.
+        !process.env.VITEST && cloudflare(),
         cloudflareTest({
-            wrangler: { configPath: "./wrangler.jsonc" },
+            config: true,
             // Deterministic secrets so tests assert real auth behaviour instead of
             // the tautology where an absent ADMIN_SECRET makes every token match.
             // TURNSTILE_SECRET stays unset: that is the shipped default, and the
@@ -17,6 +20,15 @@ export default defineConfig({
             },
         }),
     ]),
+    // The Worker's source maps, uploaded on deploy. Unset, the plugin only emits them while observability is enabled.
+    environments: {
+        ssr: { build: { sourcemap: true } },
+    },
+    // The port a local show-me-way points VITE_HOP_BASE_URL at.
+    server: {
+        port: 8787,
+        strictPort: true,
+    },
     test: {
         include: ["test/**/*.spec.ts"],
         coverage: {
@@ -37,7 +49,7 @@ export default defineConfig({
         plugins: ["typescript", "oxc", "unicorn"],
         // typeCheck reports type errors too, so there is no separate tsc step.
         options: { typeAware: true, typeCheck: true, denyWarnings: true },
-        ignorePatterns: ["dist", ".wrangler", "coverage", "worker-configuration.d.ts"],
+        ignorePatterns: ["dist", ".cloudflare", "coverage"],
         jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
         categories: { correctness: "error" },
         // The rest of ESLint's recommended set and typescript-eslint's

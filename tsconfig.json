@@ -18,7 +18,13 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "erasableSyntaxOnly": true,
-    "types": ["./worker-configuration.d.ts", "@cloudflare/vitest-plugin/types", "node"]
+    "types": ["@cloudflare/vitest-plugin/types", "node"]
   },
-  "include": ["worker-configuration.d.ts", "src/**/*.ts", "test/**/*.ts", "vite.config.ts"]
+  "include": [
+    ".cloudflare/types",
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "cloudflare.config.ts",
+    "vite.config.ts"
+  ]
 }

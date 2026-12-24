@@ -16,7 +16,7 @@ updates:
           - 'hono'
       cloudflare:
         patterns:
-          - 'wrangler'
+          - 'cf'
           - '@cloudflare/*'
       # 每版 vite-plus 都綁定特定的 vite（vite-plus-core）和 vitest 版本，pnpm-workspace.yaml 的
       # catalog 要跟著一起換，只升其中一個會錯開。用 `vp migrate` 升級才會全部對齊，所以不 auto-merge。
@@ -59,18 +59,6 @@ updates:
       actions:
         patterns:
           - '*'
-        exclude-patterns:
-          - 'cloudflare/wrangler-action'
-      # wrangler-action 只在 push main 的 deploy job 執行，PR 檢查永遠跑不到它，
-      # 升級等於未經驗證直上生產部署——獨立成組；組名以 -manual 結尾，auto-merge 會跳過它。
-      deploy-actions-manual:
-        patterns:
-          - 'cloudflare/wrangler-action'
-      # 上面那組只收版本更新；同一支 action 的安全性更新要另一組接住，不然會沒有 group、照常 auto-merge。
-      deploy-actions-security-manual:
-        applies-to: security-updates
-        patterns:
-          - 'cloudflare/wrangler-action'
       security:
         applies-to: security-updates
         patterns:
