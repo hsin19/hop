@@ -18,7 +18,7 @@ other service on it down with it. Storing an opaque encrypted blob is not worth
 stealing. So the write endpoint decides the kind and records it — a client-supplied
 field would let an anonymous writer promote its blob into a redirect.
 
-`test/index.spec.ts` pins this: a blob whose plaintext is `https://phishing.example/`
+`tests/index.test.ts` pins this: a blob whose plaintext is `https://phishing.example/`
 must come back as JSON, never as a 302.
 
 ## Encryption is the caller's job
@@ -71,11 +71,11 @@ curl -X POST https://hop.hsin19.com/api/v1/links \
 
 ```bash
 pnpm install
-pnpm dev          # Vite dev server running the Worker, on http://localhost:8787
-pnpm run check    # format, lint + typecheck, test, build — run this before pushing
+pnpm dev             # Vite dev server running the Worker, on http://localhost:8787
+pnpm run fix         # repairs what the checks can repair
+pnpm run check:slim  # after every change: the checks, all at the same time; changes no file
+pnpm run check       # before a pull request: everything CI runs (the same, as there are no end-to-end tests)
 ```
-
-`check` rewrites files (`vp fmt`), so expect a clean run to have edited your tree.
 
 ## Setup
 
@@ -93,17 +93,17 @@ One-time, per environment:
 3. Bind the custom domain: Workers → Settings → Domains & Routes → `hop.hsin19.com`.
 4. Add a WAF rate-limiting rule — this, not Turnstile, is the first line of defence
    for the anonymous write path:
-    - Expression: `starts_with(http.request.uri.path, "/api/v1/blobs") and http.request.method in {"POST" "PUT" "DELETE"}`
-      — the owner endpoints are in it too, so guessing an `editToken` is bounded by
-      the same budget as spamming uploads.
-    - Limit: 10 requests per minute per IP
+   - Expression: `starts_with(http.request.uri.path, "/api/v1/blobs") and http.request.method in {"POST" "PUT" "DELETE"}`
+     — the owner endpoints are in it too, so guessing an `editToken` is bounded by
+     the same budget as spamming uploads.
+   - Limit: 10 requests per minute per IP
 5. Repo settings → Secrets and variables:
-    - **Actions**: `secrets.CLOUDFLARE_API_TOKEN`, `secrets.CODECOV_TOKEN`, and
-      `vars.CLOUDFLARE_ACCOUNT_ID` (an account id is not a secret, matching the
-      other repos here).
-    - **Dependabot**: `AUTOMERGE_TOKEN`. It must live in the Dependabot store, not
-      Actions — a Dependabot-triggered run sees only that one. See
-      [`.github/workflows/README.md`](.github/workflows/README.md).
+   - **Actions**: `secrets.CLOUDFLARE_API_TOKEN`, `secrets.CODECOV_TOKEN`, and
+     `vars.CLOUDFLARE_ACCOUNT_ID` (an account id is not a secret, matching the
+     other repos here).
+   - **Dependabot**: `AUTOMERGE_TOKEN`. It must live in the Dependabot store, not
+     Actions — a Dependabot-triggered run sees only that one. See
+     [`.github/workflows/README.md`](.github/workflows/README.md).
 
 `TURNSTILE_SECRET` is deliberately unset. `verifyTurnstile` waves requests through
 when it is absent, so turning the challenge on is `pnpm exec cf workers secrets update
@@ -116,6 +116,11 @@ abuse justifies putting a challenge in front of a share button.
 
 pnpm, plus [Vite+](https://viteplus.dev) for formatting (Oxfmt), linting and type checking (Oxlint),
 tests (Vitest) and the pre-commit hook, all configured in `vite.config.ts`.
+
+The formatting and the lint rules in `vite.shared.ts` are the same in all my TypeScript repositories.
+The original is in [hsin19/actions](https://github.com/hsin19/actions), whose `lint-repo` compares
+the copy here and also lints the workflows. `pnpm run lint:repo` runs it, which takes
+[uv](https://docs.astral.sh/uv/).
 
 Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`: it moves
 the `vite` and `vitest` versions in `pnpm-workspace.yaml` along with it.

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
 import vitePlus from "vite-plus/package.json";
+import { describe, expect, it } from "vite-plus/test";
 import checkWorkflow from "../.github/workflows/check.yml?raw";
 import nodeVersion from "../.node-version?raw";
 import pkg from "../package.json";
@@ -14,19 +14,33 @@ function withoutCiFlags(command: string): string {
     return base && script?.startsWith(`pnpm run ${base} `) ? `pnpm run ${base}` : command;
 }
 
+/** What `check` runs: the scripts check:slim hands to run-checks, and those it adds itself. */
+function checks(): string[] {
+    const slim = scripts["check:slim"]?.split('run-checks "pnpm run" ')[1]?.split(" ") ?? [];
+    const added = [...(scripts.check ?? "").matchAll(/pnpm run (\S+)/g)].map(
+        ([, name = ""]) => name,
+    );
+    // `then` is no script: what follows it waits for what comes before it.
+    return [...slim, ...added].filter((name) => name !== "then" && name !== "check:slim");
+}
+
 describe("repo", () => {
     it("runs the same checks in check.yml as in `pnpm run check`", () => {
         const ci = [...checkWorkflow.matchAll(/^\s+(?:- )?run: *(.+)$/gm)]
-            .map(([, command]) => command)
+            .map(([, command = ""]) => command)
             .filter((command) => command !== "pnpm install --frozen-lockfile")
             .map(withoutCiFlags);
 
         expect(
             ci.toSorted(),
             "A check that runs in only one place passes locally and fails in CI, or the other way round. " +
-                "Add it to both the `check` script in package.json and a step in .github/workflows/check.yml. " +
+                "Add it to both the `check:slim` script in package.json and a step in .github/workflows/check.yml. " +
                 "A CI variant such as `test:ci` has to be `pnpm run test <flags>`.",
-        ).toEqual(pkg.scripts.check.split(" && ").toSorted());
+        ).toEqual(
+            checks()
+                .map((name) => `pnpm run ${name}`)
+                .toSorted(),
+        );
     });
 
     it("types, engines and .node-version agree on the Node major", () => {

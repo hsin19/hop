@@ -77,11 +77,11 @@ app.get("/health", (c) =>
  * length is a constant 32 bytes anyway.
  */
 function constantTimeEqual(a: ArrayBuffer, b: ArrayBuffer): boolean {
-    const x = new Uint8Array(a);
-    const y = new Uint8Array(b);
-    if (x.length !== y.length) return false;
+    const x = new DataView(a);
+    const y = new DataView(b);
+    if (x.byteLength !== y.byteLength) return false;
     let diff = 0;
-    for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+    for (let i = 0; i < x.byteLength; i++) diff |= x.getUint8(i) ^ y.getUint8(i);
     return diff === 0;
 }
 
