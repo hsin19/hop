@@ -72,7 +72,7 @@ curl -X POST https://hop.hsin19.com/api/v1/links \
 ```bash
 pnpm install
 pnpm dev          # Vite dev server running the Worker, on http://localhost:8787
-pnpm run fix      # repairs what lint and format can repair
+pnpm run fix      # repairs what the checks can repair
 pnpm run check    # everything CI runs, and changes no file — run this before pushing
 ```
 
@@ -114,9 +114,12 @@ abuse justifies putting a challenge in front of a share button.
 ## Conventions
 
 pnpm, plus [Vite+](https://viteplus.dev) for formatting (Oxfmt), linting and type checking (Oxlint),
-tests (Vitest) and the pre-commit hook, all configured in `vite.config.ts`. The formatting and the
-lint rules in `vite.shared.ts` are the same in all my TypeScript repositories: change them everywhere
-or not at all.
+tests (Vitest) and the pre-commit hook, all configured in `vite.config.ts`.
+
+The formatting and the lint rules in `vite.shared.ts` are the same in all my TypeScript repositories.
+The original is in [hsin19/actions](https://github.com/hsin19/actions), whose `lint-repo` compares
+the copy here and also lints the workflows. `pnpm run lint:repo` runs it, which takes
+[uv](https://docs.astral.sh/uv/).
 
 Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`: it moves
 the `vite` and `vitest` versions in `pnpm-workspace.yaml` along with it.

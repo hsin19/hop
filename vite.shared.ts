@@ -1,6 +1,6 @@
-// The TypeScript standard my repositories share. This file is the same, byte for byte, in hop,
-// hsin19.github.io, show-me-way, and finchie, so a change here goes to all of them. What only one
-// project needs belongs in its own vite.config.ts.
+// The TypeScript standard my repositories share. The original is in hsin19/actions (src/lint_repo/copied):
+// change it there, and `lint-repo --fix` brings it here. What only one project needs belongs in its own
+// vite.config.ts.
 import type { UserConfig } from "vite-plus";
 
 export const fmt = {
@@ -18,8 +18,10 @@ export const fmt = {
 const tests = ["**/*.{test,spec}.{ts,tsx}", "**/{tests,e2e}/**"];
 
 // ESLint's recommended set and typescript-eslint's strictTypeChecked. Oxlint has most of them in
-// `correctness`; the rules listed here are the ones it files elsewhere. Projects with Svelte lint
-// with ESLint instead (eslint.shared.js), because Oxlint cannot read a component's template.
+// `correctness`; the rules listed here are the ones it files elsewhere. `no-dynamic-delete` is left
+// out: `delete record[key]` is how a record loses a key, and the rule only moves it to
+// Reflect.deleteProperty. Projects with Svelte lint with ESLint instead (eslint.shared.js), because
+// Oxlint cannot read a component's template.
 export const lint = {
     plugins: ["typescript", "oxc", "unicorn"],
     // typeCheck reports type errors too, so there is no separate tsc step.
@@ -53,7 +55,6 @@ export const lint = {
         // `() => close()` reads fine; the hazard is using the result of a void call.
         "typescript/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
         "typescript/no-deprecated": "error",
-        "typescript/no-dynamic-delete": "error",
         "typescript/no-empty-object-type": "error",
         "typescript/no-explicit-any": "error",
         "typescript/no-extraneous-class": "error",
