@@ -8,7 +8,8 @@ export const fmt = {
     tabWidth: 4,
     sortImports: { newlinesBetween: false },
     overrides: [
-        { files: ["*.json", "*.jsonc"], options: { tabWidth: 2 } },
+        // Markdown too, so that the JSON and YAML it quotes look like the files they come from.
+        { files: ["*.json", "*.jsonc", "*.md"], options: { tabWidth: 2 } },
         { files: ["*.yml", "*.yaml"], options: { tabWidth: 2, singleQuote: true } },
     ],
 } satisfies UserConfig["fmt"];

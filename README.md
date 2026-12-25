@@ -92,17 +92,17 @@ One-time, per environment:
 3. Bind the custom domain: Workers → Settings → Domains & Routes → `hop.hsin19.com`.
 4. Add a WAF rate-limiting rule — this, not Turnstile, is the first line of defence
    for the anonymous write path:
-    - Expression: `starts_with(http.request.uri.path, "/api/v1/blobs") and http.request.method in {"POST" "PUT" "DELETE"}`
-      — the owner endpoints are in it too, so guessing an `editToken` is bounded by
-      the same budget as spamming uploads.
-    - Limit: 10 requests per minute per IP
+   - Expression: `starts_with(http.request.uri.path, "/api/v1/blobs") and http.request.method in {"POST" "PUT" "DELETE"}`
+     — the owner endpoints are in it too, so guessing an `editToken` is bounded by
+     the same budget as spamming uploads.
+   - Limit: 10 requests per minute per IP
 5. Repo settings → Secrets and variables:
-    - **Actions**: `secrets.CLOUDFLARE_API_TOKEN`, `secrets.CODECOV_TOKEN`, and
-      `vars.CLOUDFLARE_ACCOUNT_ID` (an account id is not a secret, matching the
-      other repos here).
-    - **Dependabot**: `AUTOMERGE_TOKEN`. It must live in the Dependabot store, not
-      Actions — a Dependabot-triggered run sees only that one. See
-      [`.github/workflows/README.md`](.github/workflows/README.md).
+   - **Actions**: `secrets.CLOUDFLARE_API_TOKEN`, `secrets.CODECOV_TOKEN`, and
+     `vars.CLOUDFLARE_ACCOUNT_ID` (an account id is not a secret, matching the
+     other repos here).
+   - **Dependabot**: `AUTOMERGE_TOKEN`. It must live in the Dependabot store, not
+     Actions — a Dependabot-triggered run sees only that one. See
+     [`.github/workflows/README.md`](.github/workflows/README.md).
 
 `TURNSTILE_SECRET` is deliberately unset. `verifyTurnstile` waves requests through
 when it is absent, so turning the challenge on is `pnpm exec cf workers secrets update
