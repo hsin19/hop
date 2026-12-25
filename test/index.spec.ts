@@ -1,8 +1,13 @@
-import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vite-plus/test";
+import { env as workerEnv } from "cloudflare:workers";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import app from "../src/index";
+import type { PlatformBindings } from "../src/types";
 
 const ADMIN = "Bearer test-admin-secret";
+
+// The annotation is a check: src/types.ts lists the bindings by hand, and this line stops
+// compiling when cloudflare.config.ts no longer declares one of them.
+const env: PlatformBindings = workerEnv;
 
 function postBlob(payload: string, init: RequestInit = {}) {
     return app.request(
@@ -128,18 +133,66 @@ describe("POST /api/v1/blobs", () => {
         expect((await postBlob("x".repeat(64_001))).status).toBe(413);
     });
 
-    it("clamps a caller-supplied ttl into the allowed range", async () => {
+    it("accepts a payload of exactly the documented 64,000 characters", async () => {
+        expect((await postBlob("x".repeat(64_000))).status).toBe(201);
+    });
+
+    it.each([
+        ["1", 60],
+        [String(400 * 86400), 365 * 86400],
+    ])("clamps ?ttl=%s into the documented 60s–365d", async (requested, ttl) => {
         const res = await app.request(
-            "/api/v1/blobs?ttl=1",
+            `/api/v1/blobs?ttl=${requested}`,
             {
                 method: "POST",
                 headers: { "Content-Type": "text/plain" },
-                body: "short-ttl",
+                body: "clamped-ttl",
             },
             env,
         );
 
-        await expect(res.json()).resolves.toMatchObject({ ttl: 60 });
+        await expect(res.json()).resolves.toMatchObject({ ttl });
+    });
+});
+
+describe("Turnstile, once TURNSTILE_SECRET is set", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    const post = (siteverify: () => Promise<Response>, token = "token") => {
+        const fetch = vi.fn(siteverify);
+        vi.stubGlobal("fetch", fetch);
+        const res = app.request(
+            "/api/v1/blobs",
+            { method: "POST", headers: { "CF-Turnstile-Token": token }, body: "ciphertext" },
+            { ...env, TURNSTILE_SECRET: "test-turnstile-secret" },
+        );
+        return { fetch, res };
+    };
+    const answers = (body: string, status = 200) => Promise.resolve(new Response(body, { status }));
+
+    it("stores the blob when siteverify confirms the token", async () => {
+        expect((await post(() => answers('{"success":true}')).res).status).toBe(201);
+    });
+
+    it("rejects a missing token without asking siteverify", async () => {
+        const { fetch, res } = post(() => answers('{"success":true}'), "");
+        expect((await res).status).toBe(403);
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    // Fail closed: anything but an explicit yes is a no.
+    it.each<[string, () => Promise<Response>]>([
+        ["cannot be reached", () => Promise.reject(new TypeError("fetch failed"))],
+        ["answers with an HTML error page", () => answers("<html>", 502)],
+        ["answers 200 with an empty body", () => answers("")],
+        ["answers 200 with null", () => answers("null")],
+        ["answers 200 without a verdict", () => answers("{}")],
+        ["answers 200 with a non-boolean verdict", () => answers('{"success":"true"}')],
+        ["rejects the token", () => answers('{"success":false}')],
+    ])("rejects the upload when siteverify %s", async (_label, siteverify) => {
+        expect((await post(siteverify).res).status).toBe(403);
     });
 });
 
@@ -217,8 +270,24 @@ describe("misses", () => {
     });
 
     it("404s an over-long id instead of hitting KV", async () => {
-        expect((await app.request(`/${"a".repeat(200)}`, {}, env)).status).toBe(404);
+        const get = vi.fn(() => Promise.resolve(null));
+        const spied = { ...env, HOP_KV: { ...env.HOP_KV, get } };
+
+        expect((await app.request(`/${"a".repeat(200)}`, {}, spied)).status).toBe(404);
+        expect(get).not.toHaveBeenCalled();
     });
+
+    // One route answering 404 while the other serves the broken value, or crashes on it,
+    // is the disagreement readRecord exists to prevent.
+    it.each(["not json", "null", "123", '"text"', "{}", "[]", '{"kind":"link"}'])(
+        "404s a corrupted record on both read paths: %s",
+        async (stored) => {
+            await env.HOP_KV.put("entry:corrupt", stored, { expirationTtl: 60 });
+
+            expect((await app.request("/api/v1/blobs/corrupt", {}, env)).status).toBe(404);
+            expect((await app.request("/corrupt", {}, env)).status).toBe(404);
+        },
+    );
 });
 
 describe("PUT /api/v1/blobs/:id", () => {
@@ -349,6 +418,15 @@ describe("DELETE /api/v1/blobs/:id", () => {
 });
 
 describe("CORS", () => {
+    it("does not allow an origin outside ALLOWED_ORIGINS", async () => {
+        const res = await app.request(
+            "/health",
+            { headers: { Origin: "https://evil.example" } },
+            env,
+        );
+        expect(res.headers.get("access-control-allow-origin")).toBeNull();
+    });
+
     it("preflights PUT and DELETE with an Authorization header for an allowed origin", async () => {
         const res = await app.request(
             "/api/v1/blobs/abc12345",

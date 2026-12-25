@@ -11,11 +11,8 @@ deploy.yml  push to main  → check.yml → deploy to Cloudflare Workers → smo
 ```
 
 `check.yml` is a reusable (`workflow_call`) workflow holding the single definition
-of "did this tree pass" — everything `pnpm run check` covers locally, which is the
-equivalence to preserve when adding anything: a check belongs in both or in
-neither. Both other workflows call it, so a PR and a `main` push are held to the
-same bar and the list cannot drift between them — which it did when one file
-spelled the steps out three times, once per job.
+of "did this tree pass" — everything `pnpm run check` covers locally. Both other
+workflows call it, so a PR and a `main` push are held to the same bar.
 
 `check` runs each check as its own step rather than chaining them into one
 command, so the failing step names itself in the Actions UI, and the steps are
@@ -76,9 +73,7 @@ names) is left for a human; there is no auto-repair job.
 
 The `vite-plus-manual` and `vite-plus-security-manual` groups in `dependabot.yml` are
 not auto-merged — the shared workflow skips every group whose name ends in `-manual`.
-Vite+ has to move together with the `vite` and `vitest` versions in the
-`pnpm-workspace.yaml` catalog. Run the upgrade command in the root README instead of
-merging those PRs.
+Run the upgrade command in the root README instead of merging those PRs.
 
 ## Coverage → Codecov
 

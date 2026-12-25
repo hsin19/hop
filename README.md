@@ -115,9 +115,7 @@ abuse justifies putting a challenge in front of a share button.
 ## Conventions
 
 pnpm, plus [Vite+](https://viteplus.dev) for formatting (Oxfmt), linting and type checking (Oxlint),
-tests (Vitest) and the pre-commit hook, all configured in `vite.config.ts`. The
-`check` script is mirrored by CI as one step per check.
+tests (Vitest) and the pre-commit hook, all configured in `vite.config.ts`.
 
-Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`, not by
-bumping `vite-plus` alone: each release is tied to exact `vite` and `vitest` versions,
-which the catalog in `pnpm-workspace.yaml` has to match.
+Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`: it moves
+the `vite` and `vitest` versions in `pnpm-workspace.yaml` along with it.

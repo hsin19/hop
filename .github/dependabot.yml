@@ -7,7 +7,7 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # @types/node 的 major 跟著 .node-version（目前 Node 26 LTS），升 Node 時一起手動升
+      # @types/node 的 major 跟著 .node-version，升 Node 時一起升
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
     groups:

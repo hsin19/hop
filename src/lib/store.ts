@@ -44,11 +44,15 @@ export async function claimKey(
     return true;
 }
 
-/**
- * The only adapter that exists today, and the only code in src/ that names a
- * Cloudflare type. Porting hop means writing a sibling of this function.
- */
-export function cloudflareKv(kv: KVNamespace): EntryStore {
+/** The part of a Workers KV binding hop calls, since src/ cannot see KVNamespace. */
+export interface KvBinding {
+    get(key: string): Promise<string | null>;
+    put(key: string, value: string, options: { expirationTtl: number }): Promise<void>;
+    delete(key: string): Promise<void>;
+}
+
+/** The only adapter that exists today. Porting hop means writing a sibling of this function. */
+export function cloudflareKv(kv: KvBinding): EntryStore {
     return {
         get: (key) => kv.get(key),
         put: async (key, value, ttlSeconds) => {
