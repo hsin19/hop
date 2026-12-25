@@ -71,9 +71,10 @@ curl -X POST https://hop.hsin19.com/api/v1/links \
 
 ```bash
 pnpm install
-pnpm dev          # Vite dev server running the Worker, on http://localhost:8787
-pnpm run fix      # repairs what the checks can repair
-pnpm run check    # everything CI runs, and changes no file — run this before pushing
+pnpm dev             # Vite dev server running the Worker, on http://localhost:8787
+pnpm run fix         # repairs what the checks can repair
+pnpm run check:slim  # after every change: the checks, all at the same time; changes no file
+pnpm run check       # before a pull request: everything CI runs (the same, as there are no end-to-end tests)
 ```
 
 ## Setup
