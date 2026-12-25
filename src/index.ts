@@ -6,7 +6,7 @@ import { generateId, generateOwnerToken } from "./lib/id";
 import type { EntryStore } from "./lib/store";
 import { claimKey, cloudflareKv } from "./lib/store";
 import { verifyTurnstile } from "./lib/turnstile";
-import type { Bindings, EntryKind, EntryRecord } from "./types";
+import type { Bindings, EntryKind, EntryRecord, PlatformBindings } from "./types";
 
 const MIN_TTL = 60;
 const MAX_TTL = 365 * 86400;
@@ -23,7 +23,6 @@ const MAX_PAYLOAD_CHARS = 64_000;
 const MAX_LINK_CHARS = 2_048;
 const MAX_ID_CHARS = 64;
 
-/** Handlers read storage off the context, so none of them names a Cloudflare type. */
 type AppEnv = {
     Bindings: Bindings;
     Variables: { store: EntryStore };
@@ -33,12 +32,15 @@ const entryKey = (id: string) => `entry:${id}`;
 
 const app = new Hono<AppEnv>();
 
-// The one line in the request path that knows which platform this is running on.
 // Porting hop means swapping the adapter here; nothing downstream changes.
-app.use("*", async (c, next) => {
+const provideStore: MiddlewareHandler<AppEnv & { Bindings: PlatformBindings }> = async (
+    c,
+    next,
+) => {
     c.set("store", cloudflareKv(c.env.HOP_KV));
     await next();
-});
+};
+app.use("*", provideStore);
 
 app.use("*", async (c, next) => {
     const allowed = c.env.ALLOWED_ORIGINS.split(",")
@@ -69,11 +71,8 @@ app.get("/health", (c) =>
 );
 
 /**
- * Constant-time buffer comparison over standard WebCrypto only.
- *
- * workerd offers crypto.subtle.timingSafeEqual, but that is a Cloudflare extension
- * rather than part of the spec — it would vanish silently on Node or Deno, and the
- * breakage would surface at runtime on the admin auth path. The loop below never
+ * Constant-time buffer comparison, by hand because WebCrypto has none: workerd's
+ * crypto.subtle.timingSafeEqual is a Cloudflare extension. The loop below never
  * exits early, so it leaks nothing beyond the length, and callers hash first so the
  * length is a constant 32 bytes anyway.
  */
@@ -112,17 +111,20 @@ const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
     await next();
 };
 
-/**
- * A corrupted or absent value both read as null. The two routes that read records
- * must not disagree here — one of them returning an unhandled 500 on bad JSON is
- * exactly the bug this shared helper exists to prevent.
- */
+function isEntryRecord(value: unknown): value is EntryRecord {
+    if (typeof value !== "object" || value === null) return false;
+    const { kind, payload } = value as Partial<EntryRecord>;
+    return (kind === "blob" || kind === "link") && typeof payload === "string";
+}
+
+/** A corrupted value reads as null, the same as an absent one. */
 async function readRecord(store: EntryStore, id: string | undefined): Promise<EntryRecord | null> {
     if (!id || id.length > MAX_ID_CHARS) return null;
     const raw = await store.get(entryKey(id));
     if (!raw) return null;
     try {
-        return JSON.parse(raw) as EntryRecord;
+        const value: unknown = JSON.parse(raw);
+        return isEntryRecord(value) ? value : null;
     } catch {
         return null;
     }

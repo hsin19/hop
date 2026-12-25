@@ -1,0 +1,13 @@
+{
+  // Oxlint type-checks each file with the nearest tsconfig, so src/ sees standard Web APIs
+  // only: no Cloudflare types, no Node types. That is what keeps leaving Cloudflare a rewrite
+  // of one adapter. If a name does not resolve here (KVNamespace, timingSafeEqual,
+  // res.json<T>(), node:*), use the standard API, or describe the binding in lib/store.ts.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2024", "webworker"],
+    "types": [],
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.src.tsbuildinfo"
+  },
+  "include": ["./**/*.ts"]
+}

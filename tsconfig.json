@@ -20,11 +20,5 @@
     "erasableSyntaxOnly": true,
     "types": ["@cloudflare/vitest-plugin/types", "node"]
   },
-  "include": [
-    ".cloudflare/types",
-    "src/**/*.ts",
-    "test/**/*.ts",
-    "cloudflare.config.ts",
-    "vite.config.ts"
-  ]
+  "include": [".cloudflare/types", "test/**/*.ts", "cloudflare.config.ts", "vite.config.ts"]
 }

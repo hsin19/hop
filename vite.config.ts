@@ -5,14 +5,14 @@ import { defineConfig, lazyPlugins } from "vite-plus";
 export default defineConfig({
     // Lazy, so `vp fmt` and `vp lint` read this file without starting the Workers plugin.
     plugins: lazyPlugins(() => [
-        // Not under Vitest: next to cloudflareTest the tests still pass, but coverage reads 0%.
+        // Not under Vitest: next to cloudflareTest, coverage reads 0%.
         !process.env.VITEST && cloudflare(),
         cloudflareTest({
             config: true,
             // Deterministic secrets so tests assert real auth behaviour instead of
             // the tautology where an absent ADMIN_SECRET makes every token match.
             // TURNSTILE_SECRET stays unset: that is the shipped default, and the
-            // one test that needs it enabled overrides it per-request.
+            // tests that need it enabled override it per-request.
             miniflare: {
                 bindings: {
                     ADMIN_SECRET: "test-admin-secret",
@@ -36,6 +36,9 @@ export default defineConfig({
             provider: "istanbul",
             reporter: ["text", "text-summary", "html", "lcov"],
             include: ["src/**/*.ts"],
+            // Not a quality bar, Codecov compares that with main. Every test can pass while
+            // nothing is instrumented; below 1% means coverage broke, not that tests are missing.
+            thresholds: { lines: 1 },
         },
     },
     fmt: {

@@ -2,8 +2,7 @@ name: Check
 
 # The single definition of "did this tree pass" -- the same set `pnpm run check`
 # covers locally. Called by pr.yml for a pull request and by deploy.yml before it
-# ships, so the two cannot drift, which they did when each spelled the list out for
-# itself. workflow_dispatch lives here rather than on a caller: "run every check
+# ships. workflow_dispatch lives here rather than on a caller: "run every check
 # against this ref" is this workflow's job, not the PR pipeline's.
 on:
   workflow_call:
