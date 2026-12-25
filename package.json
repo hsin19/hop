@@ -19,11 +19,13 @@
     "deploy": "cf deploy",
     "cf-typegen": "cf workers types",
     "lint": "cf workers types > /dev/null && vp lint",
+    "lint:fix": "cf workers types > /dev/null && vp lint --fix",
     "format": "vp fmt",
-    "format:check": "pnpm run format --check",
+    "format:check": "vp fmt --check",
     "test": "vp test run --coverage",
     "test:ci": "pnpm run test --reporter=default --reporter=github-actions --reporter=junit --outputFile.junit=test-report.junit.xml",
-    "check": "pnpm run format && pnpm run lint && pnpm run test && pnpm run build",
+    "fix": "pnpm run lint:fix && pnpm run format",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run test && pnpm run build",
     "prepare": "vp config --no-agent"
   },
   "dependencies": {

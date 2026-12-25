@@ -18,7 +18,7 @@ other service on it down with it. Storing an opaque encrypted blob is not worth
 stealing. So the write endpoint decides the kind and records it — a client-supplied
 field would let an anonymous writer promote its blob into a redirect.
 
-`test/index.spec.ts` pins this: a blob whose plaintext is `https://phishing.example/`
+`tests/index.test.ts` pins this: a blob whose plaintext is `https://phishing.example/`
 must come back as JSON, never as a 302.
 
 ## Encryption is the caller's job
@@ -72,10 +72,9 @@ curl -X POST https://hop.hsin19.com/api/v1/links \
 ```bash
 pnpm install
 pnpm dev          # Vite dev server running the Worker, on http://localhost:8787
-pnpm run check    # format, lint + typecheck, test, build — run this before pushing
+pnpm run fix      # repairs what lint and format can repair
+pnpm run check    # everything CI runs, and changes no file — run this before pushing
 ```
-
-`check` rewrites files (`vp fmt`), so expect a clean run to have edited your tree.
 
 ## Setup
 
@@ -115,7 +114,9 @@ abuse justifies putting a challenge in front of a share button.
 ## Conventions
 
 pnpm, plus [Vite+](https://viteplus.dev) for formatting (Oxfmt), linting and type checking (Oxlint),
-tests (Vitest) and the pre-commit hook, all configured in `vite.config.ts`.
+tests (Vitest) and the pre-commit hook, all configured in `vite.config.ts`. The formatting and the
+lint rules in `vite.shared.ts` are the same in all my TypeScript repositories: change them everywhere
+or not at all.
 
 Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`: it moves
 the `vite` and `vitest` versions in `pnpm-workspace.yaml` along with it.

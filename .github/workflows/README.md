@@ -38,7 +38,7 @@ suite again; that double run per merged PR is the price of holding a direct push
 The deploy never carries a secret value: `ADMIN_SECRET` lives on the Worker, and
 since `cloudflare.config.ts` declares it, a deploy fails while it is missing.
 Afterwards the `/health` endpoint is probed with retries, which is what
-`test/index.spec.ts`'s "reports the service name" test exists to keep assertable.
+`tests/index.test.ts`'s "reports the service name" test exists to keep assertable.
 
 ## Dependency review
 

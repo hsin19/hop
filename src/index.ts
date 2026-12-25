@@ -81,7 +81,7 @@ function constantTimeEqual(a: ArrayBuffer, b: ArrayBuffer): boolean {
     const y = new Uint8Array(b);
     if (x.length !== y.length) return false;
     let diff = 0;
-    for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+    for (const [i, byte] of x.entries()) diff |= byte ^ (y[i] ?? 0);
     return diff === 0;
 }
 

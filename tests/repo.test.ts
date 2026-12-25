@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
 import vitePlus from "vite-plus/package.json";
+import { describe, expect, it } from "vite-plus/test";
 import checkWorkflow from "../.github/workflows/check.yml?raw";
 import nodeVersion from "../.node-version?raw";
 import pkg from "../package.json";
@@ -17,7 +17,7 @@ function withoutCiFlags(command: string): string {
 describe("repo", () => {
     it("runs the same checks in check.yml as in `pnpm run check`", () => {
         const ci = [...checkWorkflow.matchAll(/^\s+(?:- )?run: *(.+)$/gm)]
-            .map(([, command]) => command)
+            .map(([, command = ""]) => command)
             .filter((command) => command !== "pnpm install --frozen-lockfile")
             .map(withoutCiFlags);
 
