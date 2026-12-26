@@ -39,13 +39,6 @@ jobs:
         id: install
         run: pnpm install --frozen-lockfile
 
-      # Runs lint-repo, which `lint:repo` fetches. There is no uv.lock here to cache by.
-      - name: Setup uv
-        id: uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-
       # One step per check rather than one chained command: a single step could only
       # say "something failed", while the red step here names it. `!cancelled()` so
       # a single run reports ALL the failures instead of stopping at the first.
@@ -59,10 +52,10 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run lint
 
-      # Workflows, shell scripts, and the settings all my repositories share (hsin19/actions).
-      - name: Shared checks
-        if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
-        run: pnpm run lint:repo
+      # The repository itself: workflows, documents, config files. `pnpm run lint:repo` runs this commit too.
+      - name: repolint
+        if: ${{ !cancelled() }}
+        uses: hsin19/repolint@7485ff153f7ea65fbdb6a3eef5b80246fe1e9be9 # v0.1.0
 
       - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
