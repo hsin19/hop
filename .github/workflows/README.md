@@ -50,22 +50,9 @@ also gates `auto-merge`, so with the graph off no Dependabot PR ever merges.
 ## Dependabot auto-merge → deploy
 
 `pr.yml`'s `auto-merge` job hands a Dependabot PR to the shared
-[`dependabot-automerge.yml`](https://github.com/hsin19/actions) once `check` and `dependency-review` are
-green. It squash-merges with `secrets.AUTOMERGE_TOKEN` (a dedicated token,
-**not** the default `GITHUB_TOKEN`) so the resulting push to `main` triggers
-`deploy.yml` — GitHub never lets a `GITHUB_TOKEN` push start another workflow.
-If `main` has moved since the check ran, the PR is rebased instead and goes
-through the gate again; that repo's README has the reasoning.
-
-> `AUTOMERGE_TOKEN` must live in **Dependabot** secrets
-> (Settings → Secrets and variables → Dependabot), not Actions secrets —
-> Dependabot-triggered runs only see the Dependabot secret store.
-
-`AUTOMERGE_TOKEN` is a fine-grained PAT scoped to this repository with
-`contents: read/write` and `pull requests: read/write` permissions, created with
-**no expiration** — an expired token would make auto-merge silently stop merging
-while CI stays green. A PAT already used by show-me-way or InTheGreenYet can be reused
-only if its repository access list includes this repo.
+[`dependabot-automerge.yml`](https://github.com/hsin19/actions#dependabot-auto-merge) once `check` and
+`dependency-review` are green. That README says what it merges, what it leaves alone, and how to make
+its `AUTOMERGE_TOKEN`. The push of the merge to `main` triggers `deploy.yml`.
 
 A red Dependabot PR (typically peer-dependency skew —
 `@cloudflare/vitest-plugin` only runs the `vitest` majors its peer range

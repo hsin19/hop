@@ -55,7 +55,13 @@ updates:
       interval: 'weekly'
     cooldown:
       default-days: 7
+      exclude:
+        - 'hsin19/repolint'
     groups:
+      # 自己一支 PR：新版可能多出這裡還沒過的規則，不要連累其他 action 的更新
+      repolint:
+        patterns:
+          - 'hsin19/repolint'
       actions:
         patterns:
           - '*'

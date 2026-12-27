@@ -101,8 +101,8 @@ One-time, per environment:
    - **Actions**: `secrets.CLOUDFLARE_API_TOKEN`, `secrets.CODECOV_TOKEN`, and
      `vars.CLOUDFLARE_ACCOUNT_ID` (an account id is not a secret, matching the
      other repos here).
-   - **Dependabot**: `AUTOMERGE_TOKEN`. It must live in the Dependabot store, not
-     Actions — a Dependabot-triggered run sees only that one. See
+   - **Dependabot**: `AUTOMERGE_TOKEN`, made as
+     [hsin19/actions](https://github.com/hsin19/actions#token) says. What merges on its own is in
      [`.github/workflows/README.md`](.github/workflows/README.md).
 
 `TURNSTILE_SECRET` is deliberately unset. `verifyTurnstile` waves requests through
@@ -118,8 +118,8 @@ pnpm, plus [Vite+](https://viteplus.dev) for formatting (Oxfmt), linting and typ
 tests (Vitest) and the pre-commit hook, all configured in `vite.config.ts`.
 
 The formatting and the lint rules in `vite.shared.ts` are the same in all my TypeScript repositories.
-The original is in [hsin19/actions](https://github.com/hsin19/actions), whose `lint-repo` compares
-the copy here and also lints the workflows. `pnpm run lint:repo` runs it, which takes
+The original is in [hsin19/repolint](https://github.com/hsin19/repolint), which compares the copy
+here, and also lints the workflows and documents. `pnpm run lint:repo` runs it, which takes
 [uv](https://docs.astral.sh/uv/).
 
 Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`: it moves
