@@ -55,7 +55,7 @@ jobs:
       # The repository itself: workflows, documents, config files. `pnpm run lint:repo` runs this commit too.
       - name: repolint
         if: ${{ !cancelled() }}
-        uses: hsin19/repolint@7485ff153f7ea65fbdb6a3eef5b80246fe1e9be9 # v0.1.0
+        uses: hsin19/repolint@68bd3fd34a01ebdacfe2ba5a4e848acf7b047b95 # v0.2.0
 
       - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
