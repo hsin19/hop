@@ -121,6 +121,3 @@ The formatting and the lint rules in `vite.shared.ts` are the same in all my Typ
 The original is in [hsin19/repolint](https://github.com/hsin19/repolint), which compares the copy
 here, and also lints the workflows and documents. `pnpm run lint:repo` runs it, which takes
 [uv](https://docs.astral.sh/uv/).
-
-Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`: it moves
-the `vite` and `vitest` versions in `pnpm-workspace.yaml` along with it.
