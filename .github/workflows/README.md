@@ -60,7 +60,8 @@ names) is left for a human; there is no auto-repair job.
 
 The `vite-plus-manual` and `vite-plus-security-manual` groups in `dependabot.yml` are
 not auto-merged — the shared workflow skips every group whose name ends in `-manual`.
-Run the upgrade command in the root README instead of merging those PRs.
+Where Dependabot moved `vite-plus` without the `vite` it comes with, `check` fails, and
+`pnpm run lint:repo --fix` and then `pnpm install` on the PR repair it.
 
 ## Coverage → Codecov
 

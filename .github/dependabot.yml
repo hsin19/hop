@@ -19,7 +19,7 @@ updates:
           - 'cf'
           - '@cloudflare/*'
       # 每版 vite-plus 都綁定特定的 vite（vite-plus-core）和 vitest 版本，pnpm-workspace.yaml 的
-      # catalog 要跟著一起換，只升其中一個會錯開。用 `vp migrate` 升級才會全部對齊，所以不 auto-merge。
+      # catalog 要跟著一起換，Dependabot 可能只升其中一個，所以不 auto-merge。
       vite-plus-manual:
         patterns:
           - 'vite-plus'
