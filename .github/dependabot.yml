@@ -7,7 +7,7 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # @types/node 的 major 跟著 .node-version，升 Node 時一起升
+      # Its major version goes with .node-version: update it together with Node.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
     groups:
@@ -18,8 +18,8 @@ updates:
         patterns:
           - 'cf'
           - '@cloudflare/*'
-      # 每版 vite-plus 都綁定特定的 vite（vite-plus-core）和 vitest 版本，pnpm-workspace.yaml 的
-      # catalog 要跟著一起換，Dependabot 可能只升其中一個，所以不 auto-merge。
+      # Every version of vite-plus is tied to one version of vite (vite-plus-core) and of vitest, and the catalog in
+      # pnpm-workspace.yaml has to move with it. Dependabot may update only one of them, so this is not merged automatically.
       vite-plus-manual:
         patterns:
           - 'vite-plus'
@@ -33,7 +33,8 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
-      # 上面那組只收版本更新，同一批套件的安全性更新要另一組接住，不然會進 security、照常 auto-merge。
+      # The group above only takes version updates. Without this one, security updates of the same packages would go to
+      # `security` and be merged automatically.
       vite-plus-security-manual:
         applies-to: security-updates
         patterns:
@@ -42,8 +43,8 @@ updates:
           - '@voidzero-dev/*'
           - 'vitest'
           - '@vitest/*'
-      # 安全性更新一個目錄合成一支 PR，不要一個套件一支；-manual 的套件有自己的安全性 group，要排在它前面
-      # （套件只進第一個符合的 group）。
+      # One pull request for all security updates of a directory, not one for each package. The `-manual` packages have a
+      # security group of their own, which has to come before this one: a package goes to the first group that matches.
       security:
         applies-to: security-updates
         patterns:
@@ -58,7 +59,7 @@ updates:
       exclude:
         - 'hsin19/repolint'
     groups:
-      # 自己一支 PR：新版可能多出這裡還沒過的規則，不要連累其他 action 的更新
+      # A pull request of its own: a new version can have rules that fail here, and must not hold up the other actions.
       repolint:
         patterns:
           - 'hsin19/repolint'
